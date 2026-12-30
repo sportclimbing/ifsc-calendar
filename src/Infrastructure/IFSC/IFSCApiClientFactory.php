@@ -21,7 +21,7 @@ final readonly class IFSCApiClientFactory
     public function __invoke(): IFSCApiClient
     {
         return new IFSCApiClient(
-            sessionToken: $this->authenticator->fetchSessionId(),
+            apiToken: $this->authenticator->fetchApiToken(),
             httpClient: $this->httpClient,
         );
     }

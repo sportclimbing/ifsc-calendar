@@ -7,7 +7,6 @@
  */
 namespace SportClimbing\IfscCalendar\Infrastructure\IFSC;
 
-use GuzzleHttp\Cookie\CookieJar;
 use GuzzleHttp\RequestOptions;
 use JsonException;
 use SportClimbing\IfscCalendar\Infrastructure\HttpClient\HttpClientInterface;
@@ -16,7 +15,7 @@ use SportClimbing\IfscCalendar\Infrastructure\HttpClient\HttpException;
 readonly class IFSCApiClient
 {
     public function __construct(
-        private string $sessionToken,
+        private string $apiToken,
         private HttpClientInterface $httpClient,
     ) {
     }
@@ -31,13 +30,8 @@ readonly class IFSCApiClient
     {
         return $this->request($url, [
             RequestOptions::HEADERS => [
-                // Apparently, this is required to pass the authorization check
-                'referer' => IFSCApiClientAuthenticator::IFSC_RESULTS_INFO_PAGE,
+                'X-Internal-Token' => $this->apiToken,
             ],
-            RequestOptions::COOKIES => CookieJar::fromArray(
-                cookies: [IFSCApiClientAuthenticator::IFSC_SESSION_COOKIE_NAME => $this->sessionToken],
-                domain: 'ifsc.results.info',
-            ),
         ]);
     }
 

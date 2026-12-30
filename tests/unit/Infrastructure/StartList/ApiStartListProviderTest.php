@@ -136,15 +136,14 @@ JSON;
         };
 
         $provider = new ApiStartListProvider(
-            new IFSCApiClient(sessionToken: 'token', httpClient: $httpClient),
+            new IFSCApiClient(apiToken: 'token', httpClient: $httpClient),
         );
 
         $startList = $provider->fetchStartListForEvent(1355);
 
         $this->assertSame('https://ifsc.results.info/api/v1/events/1355/registrations', $httpClient->requestedUrl);
         $this->assertArrayHasKey(RequestOptions::HEADERS, $httpClient->requestedOptions);
-        $this->assertArrayHasKey(RequestOptions::COOKIES, $httpClient->requestedOptions);
-        $this->assertSame('https://ifsc.results.info/', $httpClient->requestedOptions[RequestOptions::HEADERS]['referer']);
+        $this->assertSame('token', $httpClient->requestedOptions[RequestOptions::HEADERS]['X-Internal-Token']);
         $this->assertSame([1001, 1003, 1004, 1005, 2001, 2002], array_map(static fn (IFSCStarter $starter): int => $starter->athleteId, $startList));
 
         // Verify disciplines are parsed from d_cats
@@ -167,7 +166,7 @@ JSON;
     {
         $provider = new ApiStartListProvider(
             new IFSCApiClient(
-                sessionToken: 'token',
+                apiToken: 'token',
                 httpClient: new class () implements HttpClientInterface {
                     #[Override] public function getRetry(string $url, array $options = []): string
                     {
