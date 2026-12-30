@@ -7,60 +7,41 @@
  */
 namespace SportClimbing\IfscCalendar\Infrastructure\IFSC;
 
+use JsonException;
 use SportClimbing\IfscCalendar\Infrastructure\HttpClient\HttpClientInterface;
 use SportClimbing\IfscCalendar\Infrastructure\HttpClient\HttpException;
 
 final readonly class IFSCApiClientAuthenticator
 {
-    public const string IFSC_SESSION_COOKIE_NAME = '_ifsc_resultservice_session';
-
-    public const string IFSC_RESULTS_INFO_PAGE = 'https://ifsc.results.info/';
+    private const string IFSC_API_TOKEN_ENDPOINT = 'https://ifsc.results.info/internal_api_token';
 
     public function __construct(
         private HttpClientInterface $httpClient,
     ) {
     }
 
-    /** @throws IFSCApiClientException */
-    public function fetchSessionId(): string
+    /**
+     * Fetches the short-lived token the IFSC result service website uses to call its own API
+     *
+     * @throws IFSCApiClientException
+     */
+    public function fetchApiToken(): string
     {
         try {
-            foreach ($this->getCookies() as $cookie) {
-                $parsedCookie = $this->parseCookie($cookie);
-
-                if (isset($parsedCookie[self::IFSC_SESSION_COOKIE_NAME])) {
-                    return $this->extractSessionId($parsedCookie);
-                }
-            }
-        } catch (HttpException) {
+            $response = json_decode(
+                json: $this->httpClient->getRetry(self::IFSC_API_TOKEN_ENDPOINT),
+                flags: JSON_THROW_ON_ERROR,
+            );
+        } catch (HttpException|JsonException $e) {
+            throw new IFSCApiClientException("Could not retrieve API token: {$e->getMessage()}");
         }
 
-        throw new IFSCApiClientException('Could not retrieve session cookie');
-    }
+        $token = $response->internal_api_token ?? null;
 
-    /**
-     * @return string[]
-     */
-    private function getCookies(): array
-    {
-        $headers = self::IFSC_RESULTS_INFO_PAGE
-            |> $this->httpClient->getHeaders(...)
-            |> array_change_key_case(...);
+        if (!is_string($token) || $token === '') {
+            throw new IFSCApiClientException('Could not retrieve API token');
+        }
 
-        return $headers['set-cookie'] ?? [];
-    }
-
-    /** @return array<string,string> */
-    private function parseCookie(string $cookie): array
-    {
-        parse_str($cookie, $result);
-
-        return $result;
-    }
-
-    /** @param array<string,string> $result */
-    private function extractSessionId(array $result): string
-    {
-        return sscanf($result[self::IFSC_SESSION_COOKIE_NAME], '%[^;]s')[0];
+        return $token;
     }
 }

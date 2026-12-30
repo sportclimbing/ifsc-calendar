@@ -32,7 +32,7 @@ final readonly class HttpGuzzleClient implements HttpClientInterface
                 $html = $this->get($url, $options);
             } catch (HttpException $e) {
                 if (++$retryCount > 5) {
-                    throw new $e;
+                    throw $e;
                 }
 
                 $this->emitRequestFailedEvent($url, $e->getCode(), $retryCount);

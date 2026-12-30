@@ -191,15 +191,14 @@ JSON;
         };
 
         $provider = new IFSCApiAthleteProvider(
-            new IFSCApiClient(sessionToken: 'token', httpClient: $httpClient),
+            new IFSCApiClient(apiToken: 'token', httpClient: $httpClient),
         );
 
         $athlete = $provider->fetchAthlete(13021);
 
         $this->assertSame('https://ifsc.results.info/api/v1/athletes/13021', $httpClient->requestedUrl);
         $this->assertArrayHasKey(RequestOptions::HEADERS, $httpClient->requestedOptions);
-        $this->assertArrayHasKey(RequestOptions::COOKIES, $httpClient->requestedOptions);
-        $this->assertSame('https://ifsc.results.info/', $httpClient->requestedOptions[RequestOptions::HEADERS]['referer']);
+        $this->assertSame('token', $httpClient->requestedOptions[RequestOptions::HEADERS]['X-Internal-Token']);
         $this->assertSame(13021, $athlete->id);
         $this->assertSame('Annie', $athlete->firstName);
         $this->assertSame('SANDERS', $athlete->lastName);
@@ -213,7 +212,7 @@ JSON;
     {
         $provider = new IFSCApiAthleteProvider(
             new IFSCApiClient(
-                sessionToken: 'token',
+                apiToken: 'token',
                 httpClient: new class () implements HttpClientInterface {
                     #[Override] public function getRetry(string $url, array $options = []): string
                     {
@@ -252,7 +251,7 @@ JSON;
     {
         $provider = new IFSCApiAthleteProvider(
             new IFSCApiClient(
-                sessionToken: 'token',
+                apiToken: 'token',
                 httpClient: new class (self::MINIMAL_ATHLETE_PAYLOAD) implements HttpClientInterface {
                     public function __construct(
                         private string $response,
@@ -305,7 +304,7 @@ JSON;
     {
         $provider = new IFSCApiAthleteProvider(
             new IFSCApiClient(
-                sessionToken: 'token',
+                apiToken: 'token',
                 httpClient: new class (self::LEAD_ONLY_CUP_RANKING_PAYLOAD) implements HttpClientInterface {
                     public function __construct(
                         private string $response,
@@ -350,7 +349,7 @@ JSON;
     {
         $provider = new IFSCApiAthleteProvider(
             new IFSCApiClient(
-                sessionToken: 'token',
+                apiToken: 'token',
                 httpClient: new class () implements HttpClientInterface {
                     #[Override] public function getRetry(string $url, array $options = []): string
                     {
